@@ -291,6 +291,8 @@
   ansible.builtin.dnf:
     name: "{{ openchami_config.packages }}"
     state: absent
+    disable_gpg_check: true
+    disable_repo: "*"
   tags: openchami
 
 - name: Reload systemd after removing OpenCHAMI RPM packages
