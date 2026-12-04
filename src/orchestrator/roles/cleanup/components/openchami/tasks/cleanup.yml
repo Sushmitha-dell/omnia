@@ -292,7 +292,11 @@
     name: "{{ openchami_config.packages }}"
     state: absent
     disable_gpg_check: true
-    disable_repo: "*"
+<<<<<<< HEAD
+    disablerepo: "*"
+=======
+    disablerepo: "*"
+>>>>>>> 510d3c153 (fix(orchestrator): skip repo metadata in openchami cleanup)
   tags: openchami
 
 - name: Reload systemd after removing OpenCHAMI RPM packages
