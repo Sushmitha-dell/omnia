@@ -711,16 +711,70 @@ UT_TEST_CASE_IDS = {
             333: "test_secrets_are_still_masked",
         },
     ),
+    # ── Pulp Quadlet least privilege ──────────────────────────────────────
+    "test_pulp_quadlet_contract.py::test_pulp_quadlet_is_not_privileged": "RM_UT_334",
+    (
+        "test_pulp_quadlet_contract.py"
+        "::test_pulp_quadlet_keeps_selinux_confinement"
+    ): "RM_UT_335",
+    (
+        "test_pulp_quadlet_contract.py"
+        "::test_selinux_storage_check_runs_before_pulp_changes"
+    ): "RM_UT_336",
+    (
+        "test_pulp_quadlet_contract.py"
+        "::test_network_filesystems_map_to_selinux_booleans"
+    ): "RM_UT_337",
+    (
+        "test_pulp_quadlet_contract.py"
+        "::test_selinux_relabel_paths_follow_detected_filesystems"
+    ): "RM_UT_338",
+    (
+        "test_pulp_quadlet_contract.py"
+        "::test_pulp_volumes_apply_relabel_per_storage_path"
+    ): "RM_UT_361",
+    (
+        "test_pulp_quadlet_contract.py"
+        "::test_pulp_volumes_do_not_use_global_selinux_option"
+    ): "RM_UT_340",
     # ── wget end-of-options hardening (CWE-88) ────────────────────────────
     **_class_cases(
         "test_wget_argument_contract.py",
         "WgetArgumentContractTests",
         {
-            334: "test_every_wget_argv_ends_options_before_url",
-            335: "test_artifact_url_rejects_option_like_values",
-            336: "test_direct_rpm_wget_calls_end_options_before_url",
-            337: "test_tarball_spider_keeps_user_agent_before_end_of_options",
-            338: "test_iso_spider_ends_options_before_url",
+            341: "test_every_wget_argv_ends_options_before_url",
+            342: "test_artifact_url_rejects_option_like_values",
+            343: "test_direct_rpm_wget_calls_end_options_before_url",
+            344: "test_tarball_spider_keeps_user_agent_before_end_of_options",
+            345: "test_iso_spider_ends_options_before_url",
+        },
+    ),
+    # ── Pulp href validation ────────────────────────────────────────────────
+    **_class_cases(
+        "test_pulp_href_validation.py",
+        "ValidatePulpHrefTests",
+        {
+            362: "test_valid_href_is_returned_unchanged",
+            363: "test_none_returns_none",
+            364: "test_malformed_or_unsafe_href_is_rejected",
+        },
+    ),
+    # ── Flexible Group Catalog Fixtures ─────────────────────────────────────
+    **_class_cases(
+        "test_flexible_group_catalog_fixtures.py",
+        "FlexibleGroupCatalogFixturesTests",
+        {
+            350: "test_baseos_group_missing",
+            351: "test_count_boundary_exceeded_rejected",
+            352: "test_manual_valid_catalog_passes",
+            353: "test_missing_fg_prefix_rejected",
+            354: "test_missing_suffix_rejected",
+            355: "test_referential_integrity_broken_group",
+            356: "test_referential_integrity_broken_package",
+            357: "test_reviewed_generated_catalog_passes",
+            358: "test_unreviewed_generated_catalog_rejected",
+            359: "test_unsupported_architecture_rejected",
+            360: "test_warning_os_version_produces_warning_not_error",
         },
     ),
 }
