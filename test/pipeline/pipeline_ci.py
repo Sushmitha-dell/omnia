@@ -498,11 +498,30 @@ def tolerated_jobs() -> List[str]:
     return [w for w in re.split(r"[ ,]+", _env("TOLERATE_FAILURES")) if SAFE_NAME.match(w)]
 
 
+def _latest_attempts() -> Dict[str, str]:
+    """Return {job: status} of the newest attempt of every job of this pipeline.
+
+    It is read from the GitLab API, which lists only the newest attempt of a retried job. {}
+    when the API cannot be read (no job token, a dry run, a network error).
+    """
+    return {job["name"]: job["status"] for job in _api_job_details()}
+
+
 def failed_cleanups() -> List[str]:
-    """Return the cleanup jobs and cleanup verifications that failed (tolerated ones do not count)."""
-    return [name for name, status, _ in _statuses()
-            if status == "failed" and name.startswith(("cleanup_", "test_cleanup_"))
-            and name not in tolerated_jobs()]
+    """Return the cleanup jobs and cleanup verifications whose newest attempt failed.
+
+    Tolerated jobs do not count. Only the jobs this job has a status file of are judged (the
+    API also lists the jobs that run after it). A job you retried is judged by its newest
+    attempt: the jobs that ran after its failed attempt carry the old ``failed`` status file
+    in their artifacts, and the stale file must not hold a passed retry against the pipeline
+    (nor a stale pass hide a failed retry). The status files decide only when the API cannot
+    be read.
+    """
+    latest = _latest_attempts()
+    tolerated = tolerated_jobs()
+    return sorted(name for name, status, _ in _statuses()
+                  if name.startswith(("cleanup_", "test_cleanup_")) and name not in tolerated
+                  and (latest.get(name) or status) == "failed")
 
 
 def missing_cleanup_markers() -> List[str]:
@@ -1037,6 +1056,29 @@ fi
 """
 
 
+BUILD_STREAM_API_UID = 10001
+
+
+def _hash_build_stream_auth(file_path: str, key_path: str) -> str:
+    """Remote script: store the Argon2 hash of build_stream_auth_password next to it.
+
+    The BuildStream API refuses registration (503 "Registration service is not available") without
+    build_stream_auth_password_hash, and OpenBao only holds the password. It is the step of the FVT
+    setup_env.sh (``hash-auth``). The helper rewrites the file as root, so the API user gets it back.
+    It needs argon2-cffi, which is a test requirement and is not in a fresh Omnia venv (the install
+    stage creates it after the cleanup), so the requirements of the suite are installed first.
+    """
+    return f"""{_activate(_NO_VENV)}
+set -e
+cd {shlex.quote(install_path())}/test/build_stream
+{PIP_INSTALL}
+f={shlex.quote(file_path)}; k={shlex.quote(key_path)}
+python3 library/domain_credentials.py hash-auth --creds-path "$f" --key-path "$k"
+echo 'BuildStream auth password hash stored'
+chown {BUILD_STREAM_API_UID}:{BUILD_STREAM_API_UID} "$f"; chmod 600 "$f"
+"""
+
+
 def credentials(domain: str) -> int:
     """Fetch the domain credentials from OpenBao into <data>/<domain>/input/<project>/ (encrypted)."""
     apply_cluster()
@@ -1058,8 +1100,11 @@ def credentials(domain: str) -> int:
     if _put(f"{folder}/{name}", text.encode()):
         return 1
     _say(f"{domain} credentials written ({len(text.splitlines())} fields), encrypting")
-    return _run(_encrypt(f"{folder}/{name}", f"{folder}/.{name.replace('.yml', '')}_key", True),
-                f"encrypt {name}")
+    key = f"{folder}/.{name.replace('.yml', '')}_key"
+    rc = _run(_encrypt(f"{folder}/{name}", key, True), f"encrypt {name}")
+    if rc or domain != "build_stream":
+        return rc
+    return _run(_hash_build_stream_auth(f"{folder}/{name}", key), "hash the BuildStream auth password")
 
 
 SAFE_EXTRA = re.compile(r"^(--marker [a-z_]{1,32})?$")
